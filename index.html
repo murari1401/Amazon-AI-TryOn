@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Amazon Fashion | Virtual Try-On</title>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --amazon-dark: #232F3E;
+      --orange: #FF9900;
+      --blue: #007185;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      background: #E3E6E6;
+      color: #0F1111;
+    }
+
+    .nav {
+      background: var(--amazon-dark);
+      padding: 10px 20px;
+      color: white;
+      display: flex;
+      align-items: center;
+      height: 60px;
+    }
+
+    .logo {
+      font-size: 1.8rem;
+      font-weight: bold;
+      letter-spacing: -1px;
+    }
+
+    .logo span {
+      color: var(--orange);
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 0 20px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 500px;
+    }
+
+    .img-box {
+      height: 300px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      background: #fff;
+      cursor: pointer;
+      border: 1px solid #eee;
+    }
+
+    .img-box img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+    }
+
+    .title {
+      font-size: 1rem;
+      height: 40px;
+      overflow: hidden;
+      margin-bottom: 5px;
+    }
+
+    .price {
+      font-size: 1.4rem;
+      font-weight: 500;
+    }
+
+    .prime {
+      color: #00A8E1;
+      font-weight: bold;
+      font-size: 0.8rem;
+      margin-bottom: 10px;
+    }
+
+    .prime::after {
+      content: "✔prime";
+      font-style: italic;
+      margin-left: 5px;
+    }
+
+    .btn-try {
+      background: white;
+      border: 1px solid #888;
+      border-radius: 20px;
+      padding: 10px;
+      width: 100%;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.6);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-content {
+      background: white;
+      width: 900px;
+      height: 600px;
+      border-radius: 8px;
+      display: flex;
+      overflow: hidden;
+    }
+
+    .modal-left {
+      width: 45%;
+      background: #f8f8f8;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid #eee;
+    }
+
+    .modal-right {
+      width: 55%;
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .close-btn {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 2rem;
+      cursor: pointer;
+      color: #555;
+    }
+
+    .upload-area {
+      width: 100%;
+      height: 320px;
+      border: 2px dashed #ccc;
+      border-radius: 10px;
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      background: #fff;
+      position: relative;
+    }
+
+    .preview-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+      position: absolute;
+    }
+
+    .try-on-btn {
+      background: var(--amazon-dark);
+      color: white;
+      border: none;
+      padding: 15px 40px;
+      font-size: 1rem;
+      border-radius: 30px;
+      margin-top: 20px;
+      cursor: pointer;
+      width: 80%;
+      font-weight: bold;
+    }
+
+    .loader {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #fff;
+      border-bottom-color: var(--orange);
+      border-radius: 50%;
+      display: none;
+      animation: spin 1s linear infinite;
+      position: absolute;
+      z-index: 10;
+    }
+
+    @keyframes spin {
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="nav">
+    <div class="logo">amazon <span>fashion</span></div>
+  </div>
+  <div class="container">
+    <h2 style="margin: 20px 0;">New Arrivals | Virtual Try-On</h2>
+    <div class="grid" id="productGrid"></div>
+  </div>
+
+  <div class="modal" id="tryOnModal">
+    <div class="modal-content">
+      <span class="close-btn" onclick="closeModal()">&times;</span>
+      <div class="modal-left">
+        <h3>Selected Product</h3>
+        <img id="modalDressImg" src="">
+        <p id="modalDressName" style="font-weight: bold; margin-top: 15px; font-size: 0.9rem; text-align: center;"></p>
+        <p id="modalDressPrice" style="color: #B12704; font-size: 1.2rem;"></p>
+      </div>
+      <div class="modal-right">
+        <h2>Virtual Trial Room</h2>
+        <p style="color: #555; font-size: 0.9rem;">Upload your photo to try this on.</p>
+        <div class="upload-area" onclick="document.getElementById('userFile').click()">
+          <div id="uploadText"><i class="fas fa-camera" style="font-size: 2rem;"></i><br>Click to Upload</div>
+          <img id="userPreview" class="preview-img">
+          <img id="resultImage" class="preview-img" style="z-index: 5;">
+          <div class="loader" id="loader"></div>
+        </div>
+        <input type="file" id="userFile" hidden accept="image/*" onchange="previewUser(this)">
+        <button class="try-on-btn" id="generateBtn" onclick="startTryOn()">✨ Try On Now</button>
+        <p id="statusMsg" style="margin-top: 10px; font-size: 0.9rem; color: green; font-weight: bold;"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const products = [
+      { id: 1, file: "dress1.png", name: "Custom Black Dress Selection", price: "₹1,499" },
+      { id: 2, file: "dress2.jpg", name: "Modern Chic Floral Dress", price: "₹2,499" },
+      { id: 3, file: "dress3.jpg", name: "Elegant Evening Gown", price: "₹2,999" },
+      { id: 4, file: "dress4.jpg", name: "Casual Summer Top", price: "₹999" }
+    ];
+
+    const grid = document.getElementById('productGrid');
+    const ts = new Date().getTime();
+
+    products.forEach(p => {
+      const imgPath = `/static/dresses/${p.file}?t=${ts}`;
+      grid.innerHTML += `
+                <div class="card">
+                    <div class="img-box" onclick="openModal('${imgPath}', '${p.name}', '${p.price}', '${p.file}')">
+                        <img src="${imgPath}" alt="${p.name}" onerror="this.src='https://placehold.co/300x400?text=File+Not+Found'">
+                    </div>
+                    <div>
+                        <div class="title">${p.name}</div>
+                        <div class="price">${p.price}</div>
+                        <div class="prime">FREE Delivery</div>
+                        <button class="btn-try" onclick="openModal('${imgPath}', '${p.name.replace(/'/g, "\\'")}', '${p.price}', '${p.file}')">
+                            <i class="fas fa-magic"></i> Virtual Try-On
+                        </button>
+                    </div>
+                </div>
+            `;
+    });
+
+    let currentDressFile = "";
+    let selectedUserFile = null;
+
+    function openModal(img, name, price, filename) {
+      currentDressFile = filename;
+      document.getElementById('modalDressImg').src = img;
+      document.getElementById('modalDressName').innerText = name;
+      document.getElementById('modalDressPrice').innerText = price;
+      document.getElementById('userPreview').style.display = 'none';
+      document.getElementById('resultImage').style.display = 'none';
+      document.getElementById('uploadText').style.display = 'block';
+      document.getElementById('statusMsg').innerText = "";
+      selectedUserFile = null;
+      document.getElementById('tryOnModal').style.display = 'flex';
+    }
+
+    function closeModal() { document.getElementById('tryOnModal').style.display = 'none'; }
+
+    function previewUser(input) {
+      if (input.files && input.files[0]) {
+        selectedUserFile = input.files[0];
+        const reader = new FileReader();
+        reader.onload = e => {
+          document.getElementById('userPreview').src = e.target.result;
+          document.getElementById('userPreview').style.display = 'block';
+          document.getElementById('uploadText').style.display = 'none';
+          document.getElementById('resultImage').style.display = 'none';
+        }
+        reader.readAsDataURL(input.files[0]);
+      }
+    }
+
+    async function startTryOn() {
+      if (!selectedUserFile) { alert("Please upload your photo!"); return; }
+      const btn = document.getElementById('generateBtn');
+      const loader = document.getElementById('loader');
+      const status = document.getElementById('statusMsg');
+      const resImg = document.getElementById('resultImage');
+
+      btn.disabled = true; loader.style.display = 'block'; status.innerText = "Waiting for GPU... (Can take 60-90s)"; resImg.style.display = 'none';
+
+      const fd = new FormData();
+      fd.append("human_file", selectedUserFile);
+      fd.append("dress_name", currentDressFile);
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/try-on", { method: "POST", body: fd });
+        const data = await response.json();
+        if (data.status === "success") {
+          resImg.src = data.image;
+          resImg.style.display = 'block';
+          document.getElementById('userPreview').style.display = 'none';
+          status.innerText = "✅ Look generated!";
+        } else {
+          status.innerText = "❌ " + data.message;
+        }
+      } catch (err) { status.innerText = "❌ Connection Failed"; }
+      finally { loader.style.display = 'none'; btn.disabled = false; }
+    }
+  </script>
+</body>
+
+</html>
